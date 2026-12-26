@@ -89,9 +89,10 @@ With `Backoff::new(base, ceiling, RETRY_FOREVER)` it never exhausts.
 
 ## Performance
 
-No rows, and none are wanted: the whole algorithm is one modulo, one compare
-and one add. What matters about it is that it agrees with the C, which the
-differential says.
+No clock rows. Exact instruction counts for rv32imac under QEMU are in
+[docs/LEDGER.md](https://github.com/Remade-With-Rust/rusty_rtos_backoff/blob/main/docs/LEDGER.md);
+`bench/rv32-ir/run.sh` prints them. What matters most about this crate is that
+it agrees with the C, which the differential says.
 
 ## Portability
 
