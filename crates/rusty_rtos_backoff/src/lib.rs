@@ -1,6 +1,6 @@
 #![cfg_attr(not(feature = "std"), no_std)]
 #![forbid(unsafe_code)]
-//! `rusty_rtos_backoff` — backoffAlgorithm remade in Rust: exponential backoff with jitter for network retries, no_std, forbid(unsafe), gated against the C library's own test vectors.
+//! `rusty_rtos_backoff` — backoffAlgorithm remade in Rust: exponential backoff with jitter for network retries, no_std, forbid(unsafe), diffed call for call against the C library.
 //!
 //! This is the facade: it re-exports the `no_std` core. Depend on this crate;
 //! reach into the sub-crates only when you are building a port or a backend.

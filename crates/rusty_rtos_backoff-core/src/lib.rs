@@ -86,11 +86,20 @@ impl Backoff {
     /// are used up. The context is left UNTOUCHED, so asking again answers the
     /// same way rather than climbing — which matters for a caller that retries
     /// its own retry loop.
+    #[inline]
     pub fn next_backoff(&mut self, random: u32) -> Result<u16> {
-        // `maxRetryAttempts == RETRY_FOREVER || attemptsDone < maxRetryAttempts`
-        if self.max_retry_attempts != RETRY_FOREVER && self.attempts_done >= self.max_retry_attempts
-        {
-            return Err(Error::Timeout);
+        // `maxRetryAttempts == RETRY_FOREVER || attemptsDone < maxRetryAttempts`,
+        // the count first: it alone answers every draw that is allowed, and a
+        // count below the limit has room for one more. The arm with neither a
+        // refusal nor an increment is RETRY_FOREVER with the count at
+        // `u32::MAX`, where it stays.
+        if self.attempts_done < self.max_retry_attempts {
+            self.attempts_done = self.attempts_done.saturating_add(1);
+        } else {
+            seldom();
+            if self.max_retry_attempts != RETRY_FOREVER {
+                return Err(Error::Timeout);
+            }
         }
 
         // `randomValue % ( nextJitterMax + 1U )`, and the `+ 1` is INCLUSIVE:
@@ -100,16 +109,16 @@ impl Backoff {
         let span = u32::from(self.next_jitter_max).saturating_add(1);
         let delay = random.checked_rem(span).unwrap_or(0);
 
-        self.attempts_done = self.attempts_done.saturating_add(1);
-
         // `nextJitterMax < maxBackoffDelay / 2U` — INTEGER division, so an odd
         // ceiling clamps one step earlier than half would suggest.
-        if self.next_jitter_max < self.max_backoff_delay / 2 {
-            self.next_jitter_max = self.next_jitter_max.saturating_mul(2);
+        self.next_jitter_max = if self.next_jitter_max < self.max_backoff_delay / 2 {
+            // Below half the ceiling, so the shift drops no bit. A saturating
+            // multiply here costs two instructions a draw.
+            self.next_jitter_max << 1
         } else {
             // To the ceiling exactly, not to double it.
-            self.next_jitter_max = self.max_backoff_delay;
-        }
+            self.max_backoff_delay
+        };
 
         Ok(u16::try_from(delay).unwrap_or(u16::MAX))
     }
@@ -145,6 +154,15 @@ impl Backoff {
     }
 }
 
+/// Marks the arm that calls it as the unlikely one, so an allowed draw runs
+/// straight through instead of jumping over the refusal. It compiles to
+/// nothing. `next_backoff` is `#[inline]` because of it: a function that calls
+/// another is no longer inlined across crates on its own, and losing that
+/// costs far more than this saves.
+#[cold]
+#[inline]
+const fn seldom() {}
+
 /// The names a firmware wants in scope.
 pub mod prelude {
     pub use super::{Backoff, RETRY_FOREVER};
@@ -153,3 +171,22 @@ pub mod prelude {
 
 /// Crate version, for manifests and logs.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+#[cfg(test)]
+mod tests {
+    use super::{Backoff, RETRY_FOREVER};
+
+    /// 2^32 draws are out of a test's reach, so this one starts at the edge:
+    /// the count stops at `u32::MAX` and the draws go on.
+    #[test]
+    fn a_full_attempt_count_stays_full_and_still_draws() {
+        let mut backoff = Backoff::new(250, 4_000, RETRY_FOREVER);
+        backoff.attempts_done = u32::MAX - 1;
+        for _ in 0..3 {
+            assert_eq!(backoff.next_backoff(250), Ok(250));
+            assert_eq!(backoff.attempts_done(), u32::MAX);
+            assert!(!backoff.exhausted());
+        }
+        assert_eq!(backoff.next_jitter_max(), 2_000);
+    }
+}

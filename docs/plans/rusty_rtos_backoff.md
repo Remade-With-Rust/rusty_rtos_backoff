@@ -1,6 +1,6 @@
 # rusty_rtos_backoff — package plan
 
-**One sentence:** backoffAlgorithm remade in Rust: exponential backoff with jitter for network retries, no_std, forbid(unsafe), gated against the C library's own test vectors.
+**One sentence:** backoffAlgorithm remade in Rust: exponential backoff with jitter for network retries, no_std, forbid(unsafe), diffed call for call against the C library.
 
 Family plan: Kairos `docs/plans/rtos-mission.md` (umbrella repo) — its §2.1
 names what this package remakes, wraps and never touches; its §6 carries the

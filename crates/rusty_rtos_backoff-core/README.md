@@ -11,9 +11,10 @@ exponential backoff with jitter, the Kairos remake of FreeRTOS's
 `backoffAlgorithm`. No CPU, no allocator, no operating system.
 `#![forbid(unsafe_code)]`.
 
-- **Proven against the C**: **192 of 192 calls agree** — `backoffAlgorithm`'s
-  own unit-test vectors, plus its PRNG driven identically so the two sides walk
-  the same sequence rather than merely landing in the same range.
+- **Proven against the C**: **192 of 192 calls agree** with
+  `backoff_algorithm.c`, over 8 contexts chosen to reach every branch. Both
+  sides take their random values from the same generator, so they walk the same
+  sequence rather than merely landing in the same range.
 - **No clock and no randomness of its own.** The caller supplies the random
   value, exactly as `BackoffAlgorithm_GetNextBackoff` does, which is also what
   lets both arms be driven from one sequence.
