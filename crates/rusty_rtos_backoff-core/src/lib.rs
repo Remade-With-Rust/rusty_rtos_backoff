@@ -107,12 +107,14 @@ impl Backoff {
 
         // `nextJitterMax < maxBackoffDelay / 2U` — INTEGER division, so an odd
         // ceiling clamps one step earlier than half would suggest.
-        if self.next_jitter_max < self.max_backoff_delay / 2 {
-            self.next_jitter_max = self.next_jitter_max.saturating_mul(2);
+        self.next_jitter_max = if self.next_jitter_max < self.max_backoff_delay / 2 {
+            // Below half the ceiling, so the shift drops no bit. A saturating
+            // multiply here costs two instructions a draw.
+            self.next_jitter_max << 1
         } else {
             // To the ceiling exactly, not to double it.
-            self.next_jitter_max = self.max_backoff_delay;
-        }
+            self.max_backoff_delay
+        };
 
         Ok(u16::try_from(delay).unwrap_or(u16::MAX))
     }
