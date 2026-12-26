@@ -87,8 +87,9 @@ impl Backoff {
     /// same way rather than climbing — which matters for a caller that retries
     /// its own retry loop.
     pub fn next_backoff(&mut self, random: u32) -> Result<u16> {
-        // `maxRetryAttempts == RETRY_FOREVER || attemptsDone < maxRetryAttempts`
-        if self.max_retry_attempts != RETRY_FOREVER && self.attempts_done >= self.max_retry_attempts
+        // `maxRetryAttempts == RETRY_FOREVER || attemptsDone < maxRetryAttempts`,
+        // the count first: it alone answers every draw that is allowed.
+        if self.attempts_done >= self.max_retry_attempts && self.max_retry_attempts != RETRY_FOREVER
         {
             return Err(Error::Timeout);
         }
