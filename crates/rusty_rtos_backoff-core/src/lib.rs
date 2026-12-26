@@ -88,9 +88,13 @@ impl Backoff {
     /// its own retry loop.
     pub fn next_backoff(&mut self, random: u32) -> Result<u16> {
         // `maxRetryAttempts == RETRY_FOREVER || attemptsDone < maxRetryAttempts`,
-        // the count first: it alone answers every draw that is allowed.
-        if self.attempts_done >= self.max_retry_attempts && self.max_retry_attempts != RETRY_FOREVER
-        {
+        // the count first: it alone answers every draw that is allowed, and a
+        // count below the limit has room for one more. The arm with neither a
+        // refusal nor an increment is RETRY_FOREVER with the count at
+        // `u32::MAX`, where it stays.
+        if self.attempts_done < self.max_retry_attempts {
+            self.attempts_done = self.attempts_done.saturating_add(1);
+        } else if self.max_retry_attempts != RETRY_FOREVER {
             return Err(Error::Timeout);
         }
 
@@ -100,8 +104,6 @@ impl Backoff {
         // is that promotion written out.
         let span = u32::from(self.next_jitter_max).saturating_add(1);
         let delay = random.checked_rem(span).unwrap_or(0);
-
-        self.attempts_done = self.attempts_done.saturating_add(1);
 
         // `nextJitterMax < maxBackoffDelay / 2U` — INTEGER division, so an odd
         // ceiling clamps one step earlier than half would suggest.
