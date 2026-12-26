@@ -1,6 +1,6 @@
 [package]
 name = "rusty_rtos_backoff"
-description = "backoffAlgorithm remade in Rust: exponential backoff with jitter for network retries, no_std, forbid(unsafe), gated against the C library's own test vectors."
+description = "backoffAlgorithm remade in Rust: exponential backoff with jitter for network retries, no_std, forbid(unsafe), diffed call for call against the C library."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
