@@ -10,6 +10,10 @@ FEAT=; TD=${CARGO_TARGET_DIR:-target}; [ "$MODE" = census ] && { FEAT="--feature
 P() { cygpath -m "$1" 2>/dev/null || echo "$1"; }
 BIN=$TD/riscv32imac-unknown-none-elf/release/rv32-ir
 rm -f "$BIN"
+# Force the two crates under test to rebuild. On a drive with coarse file times
+# cargo takes an edit made within two seconds of the last build for the old
+# source, and prints the previous count for new code.
+rm -rf "$(dirname "$BIN")"/.fingerprint/rusty_rtos_* "$(dirname "$BIN")"/.fingerprint/rv32-ir-*
 cargo build --release -q $FEAT || { echo "BUILD FAILED"; exit 1; }
 [ -f "$BIN" ] || { echo "NO BINARY at $BIN"; exit 1; }
 Q="qemu-system-riscv32 -machine virt -cpu rv32 -nographic -monitor none -semihosting-config enable=on,target=native -bios none -icount shift=0"
