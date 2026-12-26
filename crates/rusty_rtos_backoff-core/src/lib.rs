@@ -86,6 +86,7 @@ impl Backoff {
     /// are used up. The context is left UNTOUCHED, so asking again answers the
     /// same way rather than climbing — which matters for a caller that retries
     /// its own retry loop.
+    #[inline]
     pub fn next_backoff(&mut self, random: u32) -> Result<u16> {
         // `maxRetryAttempts == RETRY_FOREVER || attemptsDone < maxRetryAttempts`,
         // the count first: it alone answers every draw that is allowed, and a
@@ -94,8 +95,11 @@ impl Backoff {
         // `u32::MAX`, where it stays.
         if self.attempts_done < self.max_retry_attempts {
             self.attempts_done = self.attempts_done.saturating_add(1);
-        } else if self.max_retry_attempts != RETRY_FOREVER {
-            return Err(Error::Timeout);
+        } else {
+            seldom();
+            if self.max_retry_attempts != RETRY_FOREVER {
+                return Err(Error::Timeout);
+            }
         }
 
         // `randomValue % ( nextJitterMax + 1U )`, and the `+ 1` is INCLUSIVE:
@@ -149,6 +153,15 @@ impl Backoff {
         self.max_retry_attempts != RETRY_FOREVER && self.attempts_done >= self.max_retry_attempts
     }
 }
+
+/// Marks the arm that calls it as the unlikely one, so an allowed draw runs
+/// straight through instead of jumping over the refusal. It compiles to
+/// nothing. `next_backoff` is `#[inline]` because of it: a function that calls
+/// another is no longer inlined across crates on its own, and losing that
+/// costs far more than this saves.
+#[cold]
+#[inline]
+const fn seldom() {}
 
 /// The names a firmware wants in scope.
 pub mod prelude {
