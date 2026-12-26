@@ -37,8 +37,11 @@ this.
 At `opt-level = "s"`, the profile `firmware/README.md` asks for, still without
 LTO: `connect_common` 205418 -> 119219, `connect_edges` 306018 -> 186419,
 `climb_full` 156221 -> 108221, `forever_clamped` 67244 -> 46445, `refused`
-46441 -> 36842, `driver_call` 66965 -> 55865, `ask_first` 212219 -> 121219. How
-much of that is the `#[inline]` alone was not measured.
+46441 -> 36842, `driver_call` 66965 -> 55865, `ask_first` 212219 -> 121219. An
+independent review measured `#[inline]` alone on the base: it is most of the gain
+in the connect rows (`connect_common` 133819, `connect_edges` 204219), and all of
+it in `refused`, which it takes to 35241. The other changes cost `refused` 4.5 %
+here too.
 
 **Refuted.** Rows in the order of the table. The commit bodies hold the
 attempts made before the last change; these ran on the final code, whose rows
