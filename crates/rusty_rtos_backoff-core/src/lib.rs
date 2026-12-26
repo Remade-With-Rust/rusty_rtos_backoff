@@ -156,3 +156,22 @@ pub mod prelude {
 
 /// Crate version, for manifests and logs.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+#[cfg(test)]
+mod tests {
+    use super::{Backoff, RETRY_FOREVER};
+
+    /// 2^32 draws are out of a test's reach, so this one starts at the edge:
+    /// the count stops at `u32::MAX` and the draws go on.
+    #[test]
+    fn a_full_attempt_count_stays_full_and_still_draws() {
+        let mut backoff = Backoff::new(250, 4_000, RETRY_FOREVER);
+        backoff.attempts_done = u32::MAX - 1;
+        for _ in 0..3 {
+            assert_eq!(backoff.next_backoff(250), Ok(250));
+            assert_eq!(backoff.attempts_done(), u32::MAX);
+            assert!(!backoff.exhausted());
+        }
+        assert_eq!(backoff.next_jitter_max(), 2_000);
+    }
+}
